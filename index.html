@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuietForecast</title>
+  <meta name="description" content="Spoken power-outage and weather briefings that say 'not sure' instead of guessing.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-state="loading">
+  <a class="skip" href="#play">Skip to Listen</a>
+
+  <div class="sheet">
+    <header class="bar">
+      <span class="name">QuietForecast</span>
+      <div class="pickers">
+        <label><span class="sr" data-i18n="place">Place</span><select id="place"></select></label>
+        <label><span class="sr" data-i18n="lang">Language</span>
+          <select id="lang">
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="zh">中文</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <main class="poster">
+      <section class="mark" aria-live="polite" aria-atomic="true">
+        <svg class="glyph" viewBox="0 0 120 120" aria-hidden="true"><use id="glyph-use" href="#g-loading"></use></svg>
+        <h1 class="word" id="word">…</h1>
+        <p class="where" id="where"></p>
+      </section>
+
+      <section class="say">
+        <ol id="lines" class="lines" aria-label="Briefing"></ol>
+
+        <div class="listen">
+          <button id="play" class="play" autofocus>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+            <span data-i18n="play">Listen</span>
+          </button>
+          <button id="stop" class="ghost" data-i18n="stop">Stop</button>
+          <label class="speed">
+            <span data-i18n="rate">Speed</span>
+            <input id="rate" type="range" min="0.6" max="1.3" step="0.1" value="0.9">
+          </label>
+        </div>
+        <p id="status" class="status" role="status"></p>
+      </section>
+    </main>
+
+    <section class="strip" aria-labelledby="h-strip">
+      <h2 id="h-strip" data-i18n="next72">The next 72 hours</h2>
+      <figure>
+        <svg id="chart" role="img" aria-label=""></svg>
+        <figcaption id="chart-cap"></figcaption>
+      </figure>
+    </section>
+
+    <section class="more">
+      <details>
+        <summary data-i18n="sounds">What the sounds and signs mean</summary>
+        <ul id="cues" class="cues"></ul>
+      </details>
+
+      <details id="why">
+        <summary data-i18n="why">Why it says this</summary>
+        <div id="whybody"></div>
+      </details>
+
+      <div class="log">
+        <h2 data-i18n="logq">Did your power go out in the last 24 hours?</h2>
+        <div class="answers">
+          <button class="ghost" data-outcome="yes" data-i18n="yes">Yes</button>
+          <button class="ghost" data-outcome="no" data-i18n="no">No</button>
+          <button class="ghost" data-outcome="unsure" data-i18n="unsure">Not sure</button>
+        </div>
+        <p class="fine"><span data-i18n="loghint">Your answer stays on this device and helps check whether the briefings were right.</span>
+          <button id="export" class="link" data-i18n="export">Download my answers</button></p>
+      </div>
+    </section>
+
+    <footer>
+      <p data-i18n="foot">A student research prototype, not an official warning service. Keep using alerts from the National Weather Service, your utility and emergency services. Forecast data: National Weather Service.</p>
+    </footer>
+  </div>
+
+  <!-- One stroke weight for every sign, after the circle-and-wave idea of weather identities -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="g-calm" viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="none" stroke="currentColor" stroke-width="9"/></symbol>
+      <symbol id="g-elevated" viewBox="0 0 120 120"><path d="M8 60c13-26 26-26 39 0s26 26 39 0 21-20 26-10" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></symbol>
+      <symbol id="g-high" viewBox="0 0 120 120"><path d="M8 84 30 36l22 48 22-48 22 48 16-34" fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="miter" stroke-linecap="square"/></symbol>
+      <symbol id="g-uncertain" viewBox="0 0 120 120"><path d="M14 78a46 46 0 0 1 92 0" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><circle cx="60" cy="74" r="9" fill="currentColor"/></symbol>
+      <symbol id="g-loading" viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="none" stroke="currentColor" stroke-width="9" stroke-dasharray="6 18"/></symbol>
+    </defs>
+  </svg>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

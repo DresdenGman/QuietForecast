@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+# private: application drafts never go public
+docs/APPLICATION_NOTES.md
+
+# local tooling
+.claude/

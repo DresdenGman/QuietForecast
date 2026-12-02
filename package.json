@@ -1,0 +1,14 @@
+{
+  "name": "quietforecast",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Spoken outage and extreme-weather briefings that say 'not sure' instead of guessing.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "collect": "node collector/collect.mjs",
+    "evaluate": "node collector/evaluate.mjs",
+    "serve": "python3 -m http.server 8765"
+  },
+  "license": "MIT"
+}
