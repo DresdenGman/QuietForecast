@@ -34,6 +34,8 @@ export function parseOutcomes(text) {
     const source = cols.slice(4).join(",").trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`outcomes.csv line ${i + 2}: bad date "${date}"`);
     if (start && !Number.isFinite(Date.parse(start))) throw new Error(`outcomes.csv line ${i + 2}: bad start "${start}"`);
+    // An outage cannot begin after the day it is recorded on.
+    if (start && pacificDay(start) > date) throw new Error(`outcomes.csv line ${i + 2}: start "${start}" is after its date ${date} (Pacific)`);
     if (outage === "1") out.push({ date, place, start: start || null, source });
   }
   return out;

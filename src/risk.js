@@ -223,7 +223,7 @@ export function assessHazard(hazard, { alerts, metrics, alertsOk, now }) {
   const alertTier = mine.length ? maxTier(...mine.map((a) => a.tier)) : alertsOk ? "low" : null;
   const g = gridTierFor(hazard, metrics);
   const gridTier = g.tier;
-  const tier = maxTier(alertTier, gridTier) ?? "low";
+  let tier = maxTier(alertTier, gridTier) ?? "low";
 
   let c;
   let basis;
@@ -241,11 +241,19 @@ export function assessHazard(hazard, { alerts, metrics, alertsOk, now }) {
   if (gridTier != null || basis === "both-quiet") {
     const f = freshness(metrics?.updateTime, now);
     c *= f;
-    // Amended 2026-12-05 (engine 0.1.1): when an official alert says something,
-    // a stale grid (freshness < 1) may not pull confidence below what the
-    // official alert alone would get. Only a fresh grid may downgrade it.
-    // Adding old data must never turn a confident official reading into "not sure".
-    if (officialSaysSomething && f < 1) c = Math.max(c, OFFICIAL_ONLY);
+    // Amended 2026-12-05 (engine 0.1.1): when an official alert says something
+    // and the grid is not fresh (freshness < 1: older than 6 h, or of unknown
+    // age), the stale grid is not used for this hazard. It may not pull
+    // confidence below the official-only value, and it may not raise the tier
+    // above the alert's own tier. Only a fresh grid may downgrade or escalate.
+    // So, for the same hazard, adding old data never turns a confident official
+    // reading into "not sure" and never turns it into a more severe one.
+    // (Another hazard's own numbers can still set the power tier; see the
+    // amendment.)
+    if (officialSaysSomething && f < 1) {
+      if (rank(gridTier) > rank(alertTier)) { tier = alertTier; basis = "official-only"; }
+      c = Math.max(c, OFFICIAL_ONLY);
+    }
   }
   if (!alertsOk) c *= 0.6; // could not read official alerts at all
 

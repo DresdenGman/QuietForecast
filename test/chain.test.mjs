@@ -53,6 +53,9 @@ test("edits, deletions, insertions and reordering are detected", () => {
   assert.equal(verifyLines(text(swapped)).ok, false);
 
   const oldEdited = [...lines];
-  oldEdited[n - 1] = oldEdited[n - 1].replace('"place":"rancho-cucamonga"', '"place":"malibu"');
+  const last = JSON.parse(oldEdited[n - 1]);
+  last.recordedAt = "2000-01-01T00:00:00.000Z";
+  oldEdited[n - 1] = JSON.stringify(last);
+  assert.notEqual(oldEdited[n - 1], lines[n - 1]);
   assert.equal(verifyLines(text(oldEdited)).ok, false, "editing the last pre-chain line breaks the first link");
 });
