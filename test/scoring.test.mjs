@@ -52,4 +52,6 @@ test("outcomes.csv: start column required, sources may contain commas", () => {
   assert.equal(o.source, "SCE report, page 3");
   assert.equal(o.start, "2026-12-10T14:05-08:00");
   assert.throws(() => parseOutcomes("date,place,outage,start,source\n2026-12-10,la,1,yesterday,x\n"), /bad start/);
+  assert.throws(() => parseOutcomes("date,place,outage,start,source\n2026-12-10,la,1,2026-12-13T09:00-08:00,x\n"), /after its date/);
+  assert.equal(parseOutcomes("date,place,outage,start,source\n2026-12-11,la,1,2026-12-10T23:00-08:00,x\n").length, 1); // multi-day outage
 });

@@ -23,7 +23,7 @@ Older adults and people with low vision in the Los Angeles area, especially in p
 | Inputs | NWS gridpoint forecast (gusts, humidity, temperature, feels-like) and active NWS alerts for the point. Free, no key. |
 | Hazards | wind, fire weather (dry + gusty), winter storm → **power**; plus **heat**, **cold**, **flood**. |
 | Level | The higher of: the official alert level and a provisional rule on the forecast numbers ([`src/risk.js`](src/risk.js), `THRESHOLDS`). |
-| Confidence | High when the official alert and the numbers agree (0.92); official alert alone 0.85, or 0.78 when a fresh forecast disagrees; **numbers alone 0.60 (below the gate)**; reduced when data is old, when alerts cannot be read, or when the peak is >48 h away. Old forecast data never pulls an official alert below 0.85. These values are hand-set rules of thumb, not fitted probabilities. |
+| Confidence | High when the official alert and the numbers agree (0.92); official alert alone 0.85, or 0.78 when a fresh forecast disagrees; **numbers alone 0.60 (below the gate)**; reduced when data is old, when alerts cannot be read, or when the peak is >48 h away. For the same hazard, forecast data more than 6 hours old (or of unknown age) neither pulls an official alert below 0.85 nor raises it above the alert's own tier. These values are hand-set rules of thumb, not fitted probabilities. |
 | Gate | Confidence < 0.70 → the briefing says "not sure" with the reason. A gated driver is never named as a cause. |
 | Limits | Every briefing ends by saying it cannot see the utility's shutoff decisions and to call 911 in an emergency. |
 

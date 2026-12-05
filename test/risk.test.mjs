@@ -117,6 +117,26 @@ for (const [event, hazard, agreeing] of STALE_CASES) {
   });
 }
 
+test("a stale grid cannot escalate an official alert into a confident higher tier", () => {
+  for (const ageH of [7, 13, 30, 100]) {
+    const a = assess({ grid: grid({ now: NOW, ageH, gustMph: 65, rh: 60 }), alerts: [alert("Wind Advisory", NOW)], now: NOW });
+    assert.equal(a.drivers.wind.tier, "elevated", `grid ${ageH} h old`);
+    assert.equal(a.drivers.wind.confidence, 0.85, `grid ${ageH} h old`);
+    assert.equal(a.hazards.power.tier, "elevated", `grid ${ageH} h old`);
+    assert.notEqual(a.headline, "high", `grid ${ageH} h old`);
+  }
+  const noAge = grid({ now: NOW, gustMph: 65, rh: 60 });
+  delete noAge.updateTime;
+  assert.equal(assess({ grid: noAge, alerts: [alert("Wind Advisory", NOW)], now: NOW }).drivers.wind.tier, "elevated");
+});
+
+test("a fresh grid may still escalate an official alert", () => {
+  const a = assess({ grid: grid({ now: NOW, ageH: 2, gustMph: 65, rh: 60 }), alerts: [alert("Wind Advisory", NOW)], now: NOW });
+  assert.equal(a.drivers.wind.tier, "high");
+  assert.equal(a.drivers.wind.basis, "agree");
+  assert.equal(a.drivers.wind.gated, false);
+});
+
 test("a 20-hour-old disagreeing grid keeps the official-only confidence", () => {
   const a = assess({ grid: grid({ now: NOW, ageH: 20 }), alerts: [alert("Heat Advisory", NOW)], now: NOW });
   assert.equal(a.hazards.heat.confidence, 0.85);
