@@ -10,7 +10,7 @@ It applies the rule from [QuietFrame](https://github.com/DresdenGman/QuietFrame)
 
 ![The four states: calm, watch, act now, not sure](screenshots/states.png)
 
-> Status: research prototype, engine v0.1.0. Thresholds are provisional and **not yet calibrated** against real outages. Evaluation is pre-registered in [docs/PREREGISTRATION.md](docs/PREREGISTRATION.md). This is not an official warning service.
+> Status: research prototype, engine v0.1.1. Thresholds are provisional and **not yet calibrated** against real outages. Evaluation is pre-registered in [docs/PREREGISTRATION.md](docs/PREREGISTRATION.md), with a dated amendment of 2026-12-05 made before any outcome was recorded. This is not an official warning service.
 
 ## Who it is for
 
@@ -23,7 +23,7 @@ Older adults and people with low vision in the Los Angeles area, especially in p
 | Inputs | NWS gridpoint forecast (gusts, humidity, temperature, feels-like) and active NWS alerts for the point. Free, no key. |
 | Hazards | wind, fire weather (dry + gusty), winter storm → **power**; plus **heat**, **cold**, **flood**. |
 | Level | The higher of: the official alert level and a provisional rule on the forecast numbers ([`src/risk.js`](src/risk.js), `THRESHOLDS`). |
-| Confidence | High when the official alert and the numbers agree (0.92); official alert alone 0.78–0.85; **numbers alone 0.60 (below the gate)**; reduced when data is old, when alerts cannot be read, or when the peak is >48 h away. |
+| Confidence | High when the official alert and the numbers agree (0.92); official alert alone 0.85, or 0.78 when a fresh forecast disagrees; **numbers alone 0.60 (below the gate)**; reduced when data is old, when alerts cannot be read, or when the peak is >48 h away. Old forecast data never pulls an official alert below 0.85. These values are hand-set rules of thumb, not fitted probabilities. |
 | Gate | Confidence < 0.70 → the briefing says "not sure" with the reason. A gated driver is never named as a cause. |
 | Limits | Every briefing ends by saying it cannot see the utility's shutoff decisions and to call 911 in an emergency. |
 
@@ -54,7 +54,7 @@ Colour is never the only carrier: every state also has its word, its sign and it
 ## Run it
 
 ```bash
-npm test                 # 17 tests: engine, gate, wording in 3 languages, live storm fixture
+npm test                 # engine, gate, wording in 3 languages, live storm fixture, scoring rules, log hash chain
 npm run serve            # then open http://localhost:8765
 ```
 
@@ -63,9 +63,14 @@ Scripted scenarios for pilot sessions: `index.html?demo=calm|elevated|high|uncer
 ```bash
 npm run collect          # record today's forecasts for the pilot places (data/forecast-log.jsonl)
 npm run evaluate         # score records against data/outcomes.csv, per the pre-registration
+npm run verify-log       # check the hash chain in data/forecast-log.jsonl
 ```
 
-`.github/workflows/collect.yml` runs the collector every morning once the repository is on GitHub, so the record is timestamped by the commit history before outcomes are known.
+`.github/workflows/collect.yml` records forecasts automatically each day (scheduled at 13:17 and 14:00 UTC; GitHub may start scheduled runs late or skip them, so actual record times vary). The first record of each Pacific day is the one that counts; later runs on the same Pacific day skip places already recorded. Record times come from the records and the commit history.
+
+`data/outcomes.csv` has the columns `date,place,outage,start,source`. `start` is when the outage began (ISO 8601 with a UTC offset). An outage counts for a forecast only if it began after the forecast was recorded.
+
+Records written from 2026-12-05 on are hash-chained: each carries `prev_hash` (SHA-256 of the previous line) and `hash` (SHA-256 of the record without `hash`). `npm run verify-log` checks the chain from the first hashed record on. This makes later edits, deletions or insertions detectable when the file is compared with another copy, such as the git history. The 32 records made before 2026-12-05 are not covered. The chain does not prove when a record was made; the commit history does that, as far as it can be trusted.
 
 ## Files
 
@@ -83,7 +88,7 @@ docs/                      pre-registration, pilot protocol, outreach drafts
 ## What it does not do
 
 - It does not know when a utility will shut off power. It only reads weather conditions linked to outages.
-- Its levels are not probabilities. They will only be given numbers if the pre-registered evaluation supports it.
+- Its levels are not probabilities, and neither are its confidence values: those are hand-set. Levels will only be given numbers if the pre-registered evaluation supports it.
 - It is not a medical or emergency service.
 
 ## Data and privacy
