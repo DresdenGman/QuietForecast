@@ -86,8 +86,47 @@ test("alerts could not be loaded -> every non-quiet statement is gated", () => {
 
 test("stale forecast lowers confidence", () => {
   assert.ok(freshness(new Date(NOW - 30 * 3600e3).toISOString(), NOW) < freshness(new Date(NOW - 2 * 3600e3).toISOString(), NOW));
-  const a = assess({ grid: grid({ now: NOW, ageH: 30 }), alerts: [alert("Heat Advisory", NOW)], now: NOW });
-  assert.ok(a.hazards.heat.confidence < 0.85);
+  // With no official alert, the grid is the whole basis, so its age counts in full.
+  const fresh = assess({ grid: grid({ now: NOW, ageH: 2 }), alerts: [], now: NOW });
+  const stale = assess({ grid: grid({ now: NOW, ageH: 30 }), alerts: [], now: NOW });
+  assert.ok(stale.hazards.heat.confidence < fresh.hazards.heat.confidence);
+});
+
+// Amendment 2026-12-05 (engine 0.1.1): a stale grid never lowers an official
+// alert below the confidence the alert alone would get.
+// Each case pairs the alert with a grid that disagrees (quiet) and one that agrees.
+// (A grid that raises a DIFFERENT power driver above the alert's tier is a
+// separate case: that driver's own numbers-only rule applies, fresh or stale.)
+const STALE_CASES = [
+  ["Heat Advisory", "heat", { appF: 100, tempF: 90 }],
+  ["Wind Advisory", "power", { gustMph: 50, rh: 60 }],
+  ["Red Flag Warning", "power", { gustMph: 45, rh: 8 }],
+  ["Flood Watch", "flood", {}],
+];
+for (const [event, hazard, agreeing] of STALE_CASES) {
+  test(`adding stale data never turns a confident ${event} into 'not sure'`, () => {
+    const alone = assess({ grid: null, alerts: [alert(event, NOW)], now: NOW });
+    assert.equal(alone.hazards[hazard].gated, false);
+    for (const ageH of [7, 13, 20, 30, 100]) {
+      for (const g of [grid({ now: NOW, ageH }), grid({ now: NOW, ageH, ...agreeing })]) {
+        const a = assess({ grid: g, alerts: [alert(event, NOW)], now: NOW });
+        assert.equal(a.hazards[hazard].gated, false, `${event}, grid ${ageH} h old`);
+        assert.ok(a.hazards[hazard].confidence >= alone.hazards[hazard].confidence, `${event}, grid ${ageH} h old`);
+      }
+    }
+  });
+}
+
+test("a 20-hour-old disagreeing grid keeps the official-only confidence", () => {
+  const a = assess({ grid: grid({ now: NOW, ageH: 20 }), alerts: [alert("Heat Advisory", NOW)], now: NOW });
+  assert.equal(a.hazards.heat.confidence, 0.85);
+  assert.equal(a.hazards.heat.gated, false);
+});
+
+test("only a fresh disagreeing grid may lower an official alert's confidence", () => {
+  const a = assess({ grid: grid({ now: NOW, ageH: 2 }), alerts: [alert("Heat Advisory", NOW)], now: NOW });
+  assert.equal(a.hazards.heat.basis, "official-only");
+  assert.equal(a.hazards.heat.confidence, 0.78);
 });
 
 test("extreme heat warning -> high heat line with a temperature", () => {
