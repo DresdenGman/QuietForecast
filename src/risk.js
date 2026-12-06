@@ -10,7 +10,11 @@
 
 export const CONFIDENCE_GATE = 0.70;
 export const HORIZON_HOURS = 72;
-export const ENGINE_VERSION = "0.1.0";
+export const ENGINE_VERSION = "0.1.1"; // 0.1.1: stale-grid rule, see docs/PREREGISTRATION.md "Amendments"
+
+// Confidence for an official alert with no usable gridpoint numbers. Hand-set, like
+// every confidence value in this file; none of them is a fitted probability.
+const OFFICIAL_ONLY = 0.85;
 
 export const TIERS = ["low", "elevated", "high"];
 const rank = (t) => (t == null ? -1 : TIERS.indexOf(t));
@@ -219,21 +223,39 @@ export function assessHazard(hazard, { alerts, metrics, alertsOk, now }) {
   const alertTier = mine.length ? maxTier(...mine.map((a) => a.tier)) : alertsOk ? "low" : null;
   const g = gridTierFor(hazard, metrics);
   const gridTier = g.tier;
-  const tier = maxTier(alertTier, gridTier) ?? "low";
+  let tier = maxTier(alertTier, gridTier) ?? "low";
 
   let c;
   let basis;
   const officialSaysSomething = rank(alertTier) >= 1;
   const gridSaysSomething = rank(gridTier) >= 1;
 
+  // These confidence values are hand-set rules of thumb, not fitted
+  // probabilities. They only rank how much the inputs support a statement.
   if (alertTier == null && gridTier == null) { c = 0.3; basis = "no-data"; }
   else if (rank(tier) === 0) { c = 0.9; basis = "both-quiet"; }
   else if (officialSaysSomething && gridSaysSomething) { c = 0.92; basis = "agree"; }
-  else if (officialSaysSomething) { c = gridTier == null ? 0.85 : 0.78; basis = "official-only"; }
+  else if (officialSaysSomething) { c = gridTier == null ? OFFICIAL_ONLY : 0.78; basis = "official-only"; }
   else { c = 0.6; basis = "numbers-only"; } // raw numbers only, no official alert: stay below the gate
 
+  if (gridTier != null || basis === "both-quiet") {
+    const f = freshness(metrics?.updateTime, now);
+    c *= f;
+    // Amended 2026-12-05 (engine 0.1.1): when an official alert says something
+    // and the grid is not fresh (freshness < 1: older than 6 h, or of unknown
+    // age), the stale grid is not used for this hazard. It may not pull
+    // confidence below the official-only value, and it may not raise the tier
+    // above the alert's own tier. Only a fresh grid may downgrade or escalate.
+    // So, for the same hazard, adding old data never turns a confident official
+    // reading into "not sure" and never turns it into a more severe one.
+    // (Another hazard's own numbers can still set the power tier; see the
+    // amendment.)
+    if (officialSaysSomething && f < 1) {
+      if (rank(gridTier) > rank(alertTier)) { tier = alertTier; basis = "official-only"; }
+      c = Math.max(c, OFFICIAL_ONLY);
+    }
+  }
   if (!alertsOk) c *= 0.6; // could not read official alerts at all
-  if (gridTier != null || basis === "both-quiet") c *= freshness(metrics?.updateTime, now);
 
   const peakAt = (officialSaysSomething ? Math.min(...mine.map((a) => a.onset)) : null) ?? g.at;
   const leadH = peakAt ? (peakAt - now.getTime()) / 3600e3 : 0;
