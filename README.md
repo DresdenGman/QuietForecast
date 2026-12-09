@@ -70,7 +70,7 @@ npm run verify-log       # check the hash chain in data/forecast-log.jsonl
 
 `data/outcomes.csv` has the columns `date,place,outage,start,source`. `start` is when the outage began (ISO 8601 with a UTC offset). An outage counts for a forecast only if it began after the forecast was recorded.
 
-Records written from 2026-12-05 on are hash-chained: each carries `prev_hash` (SHA-256 of the previous line) and `hash` (SHA-256 of the record without `hash`). `npm run verify-log` checks the chain from the first hashed record on. This makes later edits, deletions or insertions detectable when the file is compared with another copy, such as the git history. The 32 records made before 2026-12-05 are not covered. The chain does not prove when a record was made; the commit history does that, as far as it can be trusted.
+Records written by engine 0.1.1 and later are hash-chained: each carries `prev_hash` (SHA-256 of the previous line) and `hash` (SHA-256 of the record without `hash`). `npm run verify-log` checks the chain from the first hashed record on. This makes later edits, deletions or insertions detectable when the file is compared with another copy, such as the git history. Earlier engine 0.1.0 records are not covered. The chain does not prove when a record was made; the commit history does that, as far as it can be trusted.
 
 ## Files
 

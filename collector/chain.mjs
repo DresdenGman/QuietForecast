@@ -1,6 +1,6 @@
 // Hash chain for data/forecast-log.jsonl (tamper evidence).
 //
-// Records written from 2026-12-05 on carry two extra fields, last in the record:
+// Records written by engine 0.1.1 and later carry two extra fields, last in the record:
 //   prev_hash  sha256 (hex) of the previous line of the file, exactly as written
 //              (without its newline)
 //   hash       sha256 (hex) of this record's JSON without the "hash" field
